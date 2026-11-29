@@ -10,10 +10,13 @@
 | PHP | [CustomerBarcode.php](PHP/CustomerBarcode.php) | PHP 8.1以降、`intl` 拡張 | CSV指定時に対応 |
 | Ruby | [customer_barcode.rb](Ruby/customer_barcode.rb) | Ruby 3系、`csv` ライブラリ | CSV指定時に対応 |
 | JavaScript | [customer-barcode.mjs](JavaScript/customer-barcode.mjs) | ブラウザ・Node.js向けESモジュール | 呼び出し側で町域名までを分割 |
-| TypeScript | [customer-barcode.mts](TypeScript/customer-barcode.mts) | ES2020以降、[JavaScript実装](JavaScript/customer-barcode.mjs) と [型宣言](JavaScript/customer-barcode.d.mts) | 呼び出し側で町域名までを分割 |
+| TypeScript | [customer-barcode.mts](TypeScript/customer-barcode.mts) | ES2020以降、外部モジュール不要 | 呼び出し側で町域名までを分割 |
 | Python | [customer_barcode.py](Python/customer_barcode.py) | Python 3.9以降、標準ライブラリ | CSV指定時に対応 |
-| PowerShell | [CustomerBarcode.ps1](PowerShell/CustomerBarcode.ps1) | PowerShell 7、同梱のC#版 | 呼び出し側で町域名までを分割 |
-| VB.NET | [CustomerBarcode.vb](VBNet/CustomerBarcode.vb) | .NET、同梱のC#版へのプロジェクトまたはアセンブリ参照 | CSV指定時に対応 |
+| PowerShell | [CustomerBarcode.ps1](PowerShell/CustomerBarcode.ps1) | PowerShell 7、標準.NET API | 呼び出し側で町域名までを分割 |
+| VB.NET | [CustomerBarcode.vb](VBNet/CustomerBarcode.vb) | .NET、標準の `TextFieldParser` | CSV指定時に対応 |
+| VBA | [CustomerBarcode.bas](VBA/CustomerBarcode.bas) | 日本語環境のWindows版Excel、VBA7、VBScript.RegExp | 呼び出し側で町域名までを分割 |
+
+各言語の変換処理はそれぞれのソース内で完結します。
 
 ## 使用例
 
@@ -69,7 +72,7 @@ const barcode = encodeCustomerBarcode("100-0013", "1丁目3番2号 郵便プラ�
 
 ### TypeScript
 
-リポジトリのルートに置いた `.mts` から読み込みます。`TypeScript/` と `JavaScript/` の相対配置を保ち、ES2020以降・`NodeNext` を対象にコンパイルします。下の `.mjs` は `customer-barcode.mts` のコンパイル後の拡張子です。出力先を分ける場合は `JavaScript/customer-barcode.mjs` も対応する相対位置に配置してください。
+リポジトリのルートに置いた `.mts` から読み込みます。ES2020以降・`NodeNext` を対象にコンパイルしてください。例の `.mjs` は `customer-barcode.mts` のコンパイル後の拡張子です。
 
 ```typescript
 import { encodeCustomerBarcode } from "./TypeScript/customer-barcode.mjs";
@@ -92,7 +95,7 @@ barcode = encoder.encode("100-0013", "1丁目3番2号 郵便プラザ503室")
 
 ### PowerShell
 
-リポジトリのルートからスクリプトをドットソースします。`PowerShell/` と `CSharp/` の相対配置を保ってください。
+リポジトリのルートからスクリプトをドットソースします。配布時は `CustomerBarcode.ps1` だけを配置できます。
 
 ```powershell
 . ./PowerShell/CustomerBarcode.ps1
@@ -103,13 +106,25 @@ $barcode = ConvertTo-CustomerBarcode '100-0013' '1丁目3番2号 郵便プラザ
 
 ### VB.NET
 
-`VBNet/CustomerBarcode.vb` をVB.NETプロジェクトに追加し、C#版を含むクラスライブラリを参照します。住所全体を渡す場合はコンストラクターに `"utf_ken_all.csv"` を指定します。
+`VBNet/CustomerBarcode.vb` をVB.NETプロジェクトに追加します。住所全体を渡す場合はコンストラクターに `"utf_ken_all.csv"` を指定します。別プロジェクトから参照する場合は、設定されたルート名前空間も呼び出し名に含めます。
 
 ```vbnet
 Dim encoder As New JapanPost.Barcode.VBNet.CustomerBarcode()
 Dim barcode As String = encoder.Encode("100-0013", "1丁目3番2号 郵便プラザ503室")
 ' barcode = "<10000131-3-2-503dddd9>"
 ```
+
+### VBA
+
+日本語環境のWindows版Excelでブックを `.xlsm` として保存し、VBAエディターの **ファイル → ファイルのインポート** で `VBA/CustomerBarcode.bas` を取り込みます。ファイルはCP932です。VBA7の32/64ビット版を対象とし、Windowsの `Normaliz.dll` と `VBScript.RegExp` を使用します。
+
+A2に郵便番号、B2に町域名以降の住所を入力し、C2に次の式を設定します。先頭ゼロを保持するため、A列は入力前に文字列形式にします。
+
+```excel
+=CustomerBarcode(A2,B2)
+```
+
+A2が `100-0013`、B2が `1丁目3番2号 郵便プラザ503室` の場合、C2の値は `<10000131-3-2-503dddd9>` です。C2のフォントをJP Customer Barcodeに指定すると、バーコードとして表示できます。
 
 ## 入力と戻り値
 
@@ -137,7 +152,7 @@ Dim barcode As String = encoder.Encode("100-0013", "1丁目3番2号 郵便プラ
 
 例の末尾の `9` はチェックデジット、その次の `>` はストップです。大文字・小文字を区別してそのまま印字してください。
 
-## 追加候補25言語の実装設計
+## 追加候補24言語の実装設計
 
 ### 共通の入出力と処理順
 
@@ -235,8 +250,8 @@ Dim barcode As String = encoder.Encode("100-0013", "1丁目3番2号 郵便プラ
 #### F#
 
 - **用途**　.NETのバッチ・帳票
-- **実装方法**　C#版を参照し、2引数の関数で呼び出す。CSVを使う場合は初期化済みインスタンスを再利用する。
-- **依存関係と注意点**　同梱のC#を.NETクラスライブラリとして参照する。独立版にする場合は.NETのNFKCとCSV読込を使う。
+- **実装方法**　F#で2引数の変換関数を実装する。CSVを使う場合は初期化済みインスタンスを再利用する。
+- **依存関係と注意点**　.NETのNFKCとCSV読込を使う。
 - **個別に確認する点**　nullやOptionの入力、C#版との一致、F#プロジェクトからの参照を確認する。
 
 #### Power Query M
@@ -245,13 +260,6 @@ Dim barcode As String = encoder.Encode("100-0013", "1丁目3番2号 郵便プラ
 - **実装方法**　列追加で郵便番号と住所を渡すカスタム関数にする。正規化用の対応表を用意するか、外部処理で変換済み列を渡す。
 - **依存関係と注意点**　全UnicodeのNFKC同等処理を自前で再現するコストがある。CSV取込時は郵便番号列をテキスト型に指定する。
 - **個別に確認する点**　更新時に先頭ゼロを維持すること、該当列がnullの場合、Excel上のフォント指定を確認する。
-
-#### VBA
-
-- **用途**　Excelセル関数・マクロ
-- **実装方法**　`CustomerBarcode(PostalCode, Address)` をワークシート関数として用意する。Windows APIの正規化を使う場合は32/64ビット宣言を分ける。
-- **依存関係と注意点**　Excelから使う場合、郵便番号セルを文字列にする。Mac版まで対象にする場合はWindows APIに依存しない別の正規化手段が必要。
-- **個別に確認する点**　再計算、入力セルの空欄、先頭ゼロ、32/64ビット、フォント指定済みセルを確認する。
 
 #### T-SQL
 
