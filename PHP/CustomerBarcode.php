@@ -1,4 +1,10 @@
 <?php
+// 組み込み時の注意
+// 入力はUTF-8。intl の Normalizer が全角数字や互換文字をNFKCで正規化する。
+// CSVは3列目の郵便番号をキーにし、7〜9列目を連結した町域までの住所を格納する。
+// 町域を切った後の substr は、接頭辞の strlen と同じバイト単位を使用する。
+// 住所の英字を展開するとASCIIだけが残るため、substr の13バイトは13コードに一致する。
+
 declare(strict_types=1);
 
 final class CustomerBarcode

@@ -109,21 +109,11 @@ Dim encoder As New JapanPost.Barcode.VBNet.CustomerBarcode()
 Dim barcode As String = encoder.Encode("100-0013", "1丁目3番2号 郵便プラザ503室")
 ```
 
-## 追加候補と主な用途
+## 追加候補の実装設計
 
-| 候補 | 用途 |
-| --- | --- |
-| Java / Kotlin / Scala | JVMの業務システム、Android |
-| Go / Rust / C / C++ | CLI、サーバー処理、ネイティブアプリ |
-| Swift / Objective-C | iOS、macOS |
-| Dart | Flutterアプリ |
-| F# / Power Query M / VBA | .NET、Excelでのデータ整形・帳票 |
-| T-SQL / PostgreSQL PL/pgSQL / Oracle PL/SQL | DB内での一括生成 |
-| Perl / Lua / R / Julia | バッチ処理、組み込み、データ処理 |
-| Elixir / Erlang / Clojure | 各ランタイムのサーバー処理 |
-| Delphi / Pascal | Windowsの既存業務アプリ |
+追加候補25言語について、公開関数の形、Unicode正規化とCSVの扱い、組み込み先、言語別の検証項目を記載しています。
 
-生成処理自体はフォントを必要とせず、印字側でTrueTypeフォントを指定します。既存の変換と同じ結果にするには、Unicode正規化、住所抽出、制御コード展開、モジュラス19の計算をそろえる必要があります。
+[言語別の実装設計を読む](docs/language-implementation.md)
 
 ## 日本郵便の参照資料
 

@@ -1,3 +1,10 @@
+// 組み込み時の注意
+// usesPostalCodeCsv が住所の入力範囲を決める。CSVなしなら町域名以降を渡す。
+// CSV索引は初期化時に作り、行ごとの Encode で再利用する。括弧内の丁目条件は照合対象外。
+// EncodeAddressPart は住所抽出から実行し、EncodeAddressNumber は抽出済みの英数字を扱う。
+// NormalizePostalCode の空文字は付番対象外の印。入力チェック後だけ EncodeSymbols を呼ぶ。
+// ToArabicNumber は単位を含まない漢数字の先頭ゼロを保持し、十・百・千・万を含む表記は数値化する。
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -69,6 +76,7 @@ namespace JapanPost.Barcode
             if (!usesPostalCodeCsv)
                 return EncodeAddressPart(zip, fullAddress);
             string address = NormalizeForMatch(fullAddress);
+            // 同一郵便番号に複数の町域がある場合、短い接頭辞で誤って分割しない。
             string best = "";
             if (towns.TryGetValue(zip, out var prefixes))
             {
@@ -99,6 +107,7 @@ namespace JapanPost.Barcode
             if (addressAfterTown == null)
                 throw new ArgumentNullException(nameof(addressAfterTown));
             string address = Normalize(addressAfterTown).ToUpperInvariant();
+            // これらの記号は区切りに置き換えず除去する。A&B は AB として扱う。
             address = Regex.Replace(address, @"[&/・.]", "");
             address = KanjiNumber.Replace(address, match => ToArabicNumber(match.Value));
 
@@ -117,6 +126,7 @@ namespace JapanPost.Barcode
                 previousWasNumber = number;
             }
 
+            // 英字に接する区切りを除く。除去によって隣接した単独英字は残す。
             return Regex.Replace(result.ToString().Trim('-'), @"(?<=[A-Z])-|-(?=[A-Z])", "");
         }
 
@@ -152,6 +162,7 @@ namespace JapanPost.Barcode
                     break;
             }
 
+            // 12コードの直後が英字なら、13コード目には制御コードだけを残す。
             if (field.Length > AddressLength)
                 field.Length = AddressLength;
             string payload = zip + field.ToString().PadRight(AddressLength, 'd');
@@ -159,6 +170,7 @@ namespace JapanPost.Barcode
             int sum = 0;
             foreach (char c in payload)
                 sum += Symbols.IndexOf(c);
+            // 合計がすでに19の倍数ならチェックデジットは0。開始・終了コードは加算しない。
             return "<" + payload + Symbols[(19 - sum % 19) % 19] + ">";
         }
 
