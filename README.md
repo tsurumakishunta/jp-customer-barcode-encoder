@@ -15,8 +15,20 @@
 | PowerShell | [CustomerBarcode.ps1](PowerShell/CustomerBarcode.ps1) | PowerShell 7、標準.NET API | 呼び出し側で町域名までを分割 |
 | VB.NET | [CustomerBarcode.vb](VBNet/CustomerBarcode.vb) | .NET、標準の `TextFieldParser` | CSV指定時に対応 |
 | VBA | [CustomerBarcode.bas](VBA/CustomerBarcode.bas) | 日本語環境のWindows版Excel、VBA7、VBScript.RegExp | 呼び出し側で町域名までを分割 |
+| F# | [CustomerBarcode.fsx](FSharp/CustomerBarcode.fsx) | .NET SDKのF# Interactive | 呼び出し側で町域名までを分割 |
+| Perl | [CustomerBarcode.pm](Perl/CustomerBarcode.pm) | Perlの標準モジュール `Unicode::Normalize` と `Math::BigInt` | 呼び出し側で町域名までを分割 |
+| R | [customer_barcode.R](R/customer_barcode.R) | Rと `stringi` | 呼び出し側で町域名までを分割 |
+| Julia | [CustomerBarcode.jl](Julia/CustomerBarcode.jl) | Julia標準の `Unicode` | 呼び出し側で町域名までを分割 |
+| Java | [CustomerBarcode.java](Java/CustomerBarcode.java) | JDK 11以降 | 呼び出し側で町域名までを分割 |
+| Go | [customer_barcode.go](Go/customer_barcode.go) | Goと `golang.org/x/text/unicode/norm` | 呼び出し側で町域名までを分割 |
+| Elixir | [customer_barcode.ex](Elixir/customer_barcode.ex) | Elixir標準ライブラリ | 呼び出し側で町域名までを分割 |
+| Clojure | [customer_barcode.clj](Clojure/customer_barcode.clj) | ClojureとJVM標準API | 呼び出し側で町域名までを分割 |
 
 各言語の変換処理はそれぞれのソース内で完結します。
+
+## 実行確認
+
+F#は.NET SDKのF# Interactiveで、標準例・全角入力・空欄と桁数・切り詰め境界を確認しています。Java・Go・Perl・R・Julia・Elixir・Clojureの追加ソースは、この環境での実行確認が未完了です。
 
 ## 使用例
 
@@ -126,6 +138,103 @@ A2に郵便番号、B2に町域名以降の住所を入力し、C2に次の式�
 
 A2が `100-0013`、B2が `1丁目3番2号 郵便プラザ503室` の場合、C2の値は `<10000131-3-2-503dddd9>` です。C2のフォントをJP Customer Barcodeに指定すると、バーコードとして表示できます。
 
+以下の使用例も、出力は `<10000131-3-2-503dddd9>` です。
+
+### F#
+
+FSharp/ に次の使用例を `example.fsx` として保存し、`dotnet fsi FSharp/example.fsx` を実行します。
+
+```fsharp
+#load "CustomerBarcode.fsx"
+let barcode = CustomerBarcode.encode "100-0013" "1丁目3番2号 郵便プラザ503室"
+printfn "%s" barcode
+```
+
+### Perl
+
+Perl/ に次の使用例をUTF-8の `example.pl` として保存し、リポジトリのルートで `perl -I Perl Perl/example.pl` を実行します。ファイルから読んだ住所はあらかじめUTF-8からデコードしてください。
+
+```perl
+use utf8;
+use CustomerBarcode qw(encode_customer_barcode);
+
+my $barcode = encode_customer_barcode('100-0013', '1丁目3番2号 郵便プラザ503室');
+print "$barcode\n";
+```
+
+### R
+
+初回に `install.packages("stringi")` を実行し、次の使用例をリポジトリのルートから実行します。データフレームでは、郵便番号列を文字列にしてから行ごとに関数を適用します。
+
+```r
+source("R/customer_barcode.R", encoding = "UTF-8")
+barcode <- customer_barcode("100-0013", "1丁目3番2号 郵便プラザ503室")
+cat(barcode, "\n", sep = "")
+```
+
+### Julia
+
+リポジトリのルートからJuliaを起動し、次の使用例を実行します。
+
+```julia
+include("Julia/CustomerBarcode.jl")
+using .CustomerBarcode
+
+barcode = encode_customer_barcode("100-0013", "1丁目3番2号 郵便プラザ503室")
+println(barcode)
+```
+
+### Java
+
+Java/ に次の使用例を `Example.java` として保存し、そのフォルダーで `javac -encoding UTF-8 CustomerBarcode.java Example.java`、続けて `java Example` を実行します。
+
+```java
+public class Example {
+    public static void main(String[] args) {
+        String barcode = CustomerBarcode.encode("100-0013", "1丁目3番2号 郵便プラザ503室");
+        System.out.println(barcode);
+    }
+}
+```
+
+### Go
+
+既存Goモジュール直下の `customerbarcode/` にソースを置き、`go get golang.org/x/text/unicode/norm` を実行します。次はモジュール名が `example.com/demo` の場合です。
+
+```go
+package main
+
+import (
+    "fmt"
+    "example.com/demo/customerbarcode"
+)
+
+func main() {
+    barcode := customerbarcode.Encode("100-0013", "1丁目3番2号 郵便プラザ503室")
+    fmt.Println(barcode)
+}
+```
+
+### Elixir
+
+リポジトリのルートで `iex` を起動し、次の使用例を実行します。Mixプロジェクトではソースを `lib/` に置けます。
+
+```elixir
+Code.require_file("Elixir/customer_barcode.ex")
+barcode = CustomerBarcode.encode("100-0013", "1丁目3番2号 郵便プラザ503室")
+IO.puts(barcode)
+```
+
+### Clojure
+
+リポジトリのルートでClojureのREPLを起動し、次の使用例を実行します。プロジェクトに組み込む場合はソースパスにファイルを置き、`customer-barcode` 名前空間を読み込みます。
+
+```clojure
+(load-file "Clojure/customer_barcode.clj")
+(def barcode (customer-barcode/encode "100-0013" "1丁目3番2号 郵便プラザ503室"))
+(println barcode)
+```
+
 ## 入力と戻り値
 
 - 郵便番号は文字列で渡してください。先頭のゼロを保持します。全角英数字等をNFKCで正規化し、先頭の〒と郵便番号の区切りハイフンを取り除きます。区切りは3桁目の後だけ許容します。
@@ -152,7 +261,7 @@ A2が `100-0013`、B2が `1丁目3番2号 郵便プラザ503室` の場合、C2�
 
 例の末尾の `9` はチェックデジット、その次の `>` はストップです。大文字・小文字を区別してそのまま印字してください。
 
-## 追加候補24言語の実装設計
+## 追加候補16言語の実装設計
 
 ### 共通の入出力と処理順
 
@@ -177,33 +286,19 @@ A2が `100-0013`、B2が `1丁目3番2号 郵便プラザ503室` の場合、C2�
 
 ### 言語別
 
-#### Java
-
-- **用途**　JVM業務システム
-- **実装方法**　`CustomerBarcode.java` に公開メソッド `encode(String postalCode, String address)` を定義する。
-- **依存関係と注意点**　`java.text.Normalizer` のNFKCと `Pattern` を使用。全国CSVを読む場合は引用符を扱えるCSVパーサーで起動時に索引化する。
-- **個別に確認する点**　先頭ゼロの郵便番号、全角英数字、CSV内の引用符、UTF-8を確認する。
-
 #### Kotlin
 
 - **用途**　Android・JVMバックエンド
-- **実装方法**　JVM向けはJava実装をラップする。Androidでは処理をUIスレッドから分離し、住所CSVは必要な場合だけ読み込む。
+- **実装方法**　Kotlinで変換規則を実装する。Androidでは処理をUIスレッドから分離し、住所CSVは必要な場合だけ読み込む。
 - **依存関係と注意点**　JVM標準の `Normalizer` を共有できる。Kotlin Multiplatformの共通コードにする場合は各プラットフォームの正規化実装を用意する。
 - **個別に確認する点**　nullable入力の扱い、Android実機のフォント描画、Java版との出力一致を確認する。
 
 #### Scala
 
 - **用途**　JVM業務処理・Spark
-- **実装方法**　Java版を呼ぶScala関数を用意し、`Option` の欠損は空文字に変換する。Sparkでは変換関数をワーカー側で実行する。
+- **実装方法**　Scalaで変換関数を実装し、`Option` の欠損は空文字に変換する。Sparkでは変換関数をワーカー側で実行する。
 - **依存関係と注意点**　JVM標準の正規化を利用。CSV索引を行ごとに構築しない。
 - **個別に確認する点**　nullと空欄の扱い、分散実行での索引再利用、先頭ゼロを確認する。
-
-#### Go
-
-- **用途**　CLI・サーバー
-- **実装方法**　`Encode(postalCode, address string) string` を公開する。住所の走査はrune単位、英字展開後はASCIIバイト単位で13コードに切る。
-- **依存関係と注意点**　`golang.org/x/text/unicode/norm` のNFKC、標準の `encoding/csv` を使用。正規表現の後読みは使わず隣接文字を走査する。
-- **個別に確認する点**　変換前のUTF-8と変換後のASCIIを混同しないこと、CSVの列数とBOMを確認する。
 
 #### Rust
 
@@ -247,13 +342,6 @@ A2が `100-0013`、B2が `1丁目3番2号 郵便プラザ503室` の場合、C2�
 - **依存関係と注意点**　NFKC対応のライブラリが必要。Flutter Webも対象ならDart VMとWebの両方で正規化と整数計算を確認する。
 - **個別に確認する点**　全角入力、Webと実機の出力一致、フォントアセットの同梱を確認する。
 
-#### F#
-
-- **用途**　.NETのバッチ・帳票
-- **実装方法**　F#で2引数の変換関数を実装する。CSVを使う場合は初期化済みインスタンスを再利用する。
-- **依存関係と注意点**　.NETのNFKCとCSV読込を使う。
-- **個別に確認する点**　nullやOptionの入力、C#版との一致、F#プロジェクトからの参照を確認する。
-
 #### Power Query M
 
 - **用途**　Excel・Power BIの取込時変換
@@ -282,13 +370,6 @@ A2が `100-0013`、B2が `1丁目3番2号 郵便プラザ503室` の場合、C2�
 - **依存関係と注意点**　Oracleでは長さゼロの文字列がNULL扱いになるため、空欄の呼び出し契約をDB側とアプリ側で合わせる。正規化の対応範囲も取り決める。
 - **個別に確認する点**　NULL返却、文字長とバイト長、DB文字セット、件数増加時の処理時間を確認する。
 
-#### Perl
-
-- **用途**　既存バッチ・CSV変換
-- **実装方法**　Unicodeにデコードした入力を受けるモジュールを作り、ファイル出力時だけエンコードする。
-- **依存関係と注意点**　`Unicode::Normalize` と、CSV処理には `Text::CSV` 系モジュールを使用する。
-- **個別に確認する点**　入出力のUTF-8、先頭ゼロ、CSVの引用符、マルチバイトの文字走査を確認する。
-
 #### Lua
 
 - **用途**　組み込み機器・拡張スクリプト
@@ -296,40 +377,12 @@ A2が `100-0013`、B2が `1丁目3番2号 郵便プラザ503室` の場合、C2�
 - **依存関係と注意点**　UTF-8走査機能に加えNFKCを提供するライブラリかホスト側の正規化が必要。CSVの全件ロードは機器メモリに合わせて判断する。
 - **個別に確認する点**　ランタイム間のライブラリ差、メモリ使用量、全角入力を確認する。
 
-#### R
-
-- **用途**　宛先データの整形・集計
-- **実装方法**　単一レコード用の2引数関数を作り、データフレームでは列単位のラッパーで使う。
-- **依存関係と注意点**　`stringi` などでNFKCを実施。CSVの郵便番号を文字列列として読み込む。
-- **個別に確認する点**　`NA` と空欄の扱い、ロケール差、複数行を渡した場合の結果を確認する。
-
-#### Julia
-
-- **用途**　データ処理・バッチ
-- **実装方法**　2つの `AbstractString` を受ける関数を作る。文字抽出は文字単位で走査し、展開後のASCIIを13コードに切る。
-- **依存関係と注意点**　標準のUnicode正規化を使用し、CSVが必要ならCSVパッケージを利用する。
-- **個別に確認する点**　日本語文字のインデックス境界、`missing` と空欄、CSVでの先頭ゼロを確認する。
-
-#### Elixir
-
-- **用途**　Phoenix・BEAMのバックエンド
-- **実装方法**　2つの文字列を受けるモジュール関数を作る。大量処理はStreamで行い、町域索引を再利用する。
-- **依存関係と注意点**　Unicode正規化とUnicode対応正規表現を使う。CSVはサーバーで必要な場合に読み込む。
-- **個別に確認する点**　`nil` と空欄、UTF-8とバイト長の使い分け、バッチ時のメモリ量を確認する。
-
 #### Erlang
 
 - **用途**　BEAMの既存サービス
 - **実装方法**　UTF-8バイナリを受けてASCIIバイナリを返す。Elixirと同じBEAM向けの核を共有できる。
 - **依存関係と注意点**　OTPのUnicode変換と正規表現を使用する。文字リストとUTF-8バイナリの扱いを明示する。
 - **個別に確認する点**　バイナリの切り詰め位置、異常なエンコーディング、Elixir版との一致を確認する。
-
-#### Clojure
-
-- **用途**　JVMのデータ変換・バッチ
-- **実装方法**　2引数の関数としてJava版を呼び出す。大量処理では初期化済みインスタンスを共有する。
-- **依存関係と注意点**　JVMの `Normalizer` と、CSVが必要ならCSV用ライブラリを使う。
-- **個別に確認する点**　`nil`・空文字の返却規則、遅延シーケンス処理、Java版との一致を確認する。
 
 #### Delphi
 
